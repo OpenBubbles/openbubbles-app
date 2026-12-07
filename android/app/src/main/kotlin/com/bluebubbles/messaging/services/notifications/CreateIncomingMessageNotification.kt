@@ -71,19 +71,21 @@ class CreateIncomingMessageNotification: MethodCallHandlerImpl() {
 
         PushShareTargetsHandler().pushShareTarget(context, chatTitle, chatGuid, chatIcon)
 
-        val channelId = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            val channelId = if (notifyAnyways) {
-                "com.bluebubbles.new_messages.$chatGuid.notify_anyways"
-            } else {
-                "com.bluebubbles.new_messages.$chatGuid"
-            }
+        // Normal messages post to the shared "New Messages" channel so the app-wide
+        // notification settings (sound, vibration, importance) apply to every conversation.
+        // Android still groups them as conversations via the notification's shortcut id, and
+        // the system creates a per-conversation channel (inheriting the parent) only when the
+        // user actually customizes a specific chat. Previously a per-chat channel was created
+        // up front for every chat with hard-coded settings, so changing the parent channel had
+        // no effect and each contact had to be configured one-by-one.
+        // A dedicated per-chat channel is still used only for the "notify anyways" (DND bypass) case.
+        val channelId = if (notifyAnyways && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val channelId = "com.bluebubbles.new_messages.$chatGuid.notify_anyways"
             if (notificationManager.getNotificationChannel(channelId) == null) {
                 val channel = NotificationChannel(channelId, name, NotificationManager.IMPORTANCE_HIGH)
                     .apply {
                         setConversationId(parentChannelId, chatGuid)
-                        if (notifyAnyways) {
-                            setBypassDnd(true)
-                        }
+                        setBypassDnd(true)
                     }
                 notificationManager.createNotificationChannel(channel)
             }
