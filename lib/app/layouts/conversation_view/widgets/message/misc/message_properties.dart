@@ -1,3 +1,4 @@
+import 'package:bluebubbles/app/animations/echo_effect.dart';
 import 'package:bluebubbles/app/layouts/conversation_view/widgets/message/reply/reply_thread_popup.dart';
 import 'package:bluebubbles/app/wrappers/stateful_boilerplate.dart';
 import 'package:bluebubbles/helpers/helpers.dart';
@@ -41,8 +42,11 @@ class _MessagePropertiesState extends CustomState<MessageProperties, void, Messa
     if (message.expressiveSendStyleId != null) {
       final effect = effectMap.entries.firstWhereOrNull((element) => element.value == message.expressiveSendStyleId)?.key ?? "unknown";
       playEffect() {
+        if (!mounted) return;
         if (stringToMessageEffect[effect] == MessageEffect.echo) {
-          showSnackbar("Notice", "Echo animation is not supported at this time.");
+          if (!widget.part.isUnsent && !(ss.settings.redactedMode.value && ss.settings.hideMessageContent.value)) {
+            playEchoEffect(context, widget.part.displayText ?? widget.part.displaySubject ?? '', message.isFromMe ?? false);
+          }
           return;
         }
         HapticFeedback.mediumImpact();
