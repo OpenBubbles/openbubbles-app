@@ -11,6 +11,7 @@ import 'package:bluebubbles/app/layouts/conversation_view/widgets/message/misc/m
 import 'package:bluebubbles/app/layouts/conversation_view/widgets/message/misc/select_checkbox.dart';
 import 'package:bluebubbles/app/layouts/conversation_view/widgets/message/misc/slide_to_reply.dart';
 import 'package:bluebubbles/app/layouts/conversation_view/widgets/message/misc/tail_clipper.dart';
+import 'package:bluebubbles/app/layouts/conversation_view/widgets/message/misc/unsent_message_bubble.dart';
 import 'package:bluebubbles/app/layouts/conversation_view/widgets/message/popup/message_popup_holder.dart';
 import 'package:bluebubbles/app/layouts/conversation_view/widgets/message/reaction/reaction_holder.dart';
 import 'package:bluebubbles/app/layouts/conversation_view/widgets/message/reply/reply_bubble.dart';
@@ -78,6 +79,18 @@ class _MessageHolderState extends CustomState<MessageHolder, void, MessageWidget
       || (olderMessage == null || !message.dateCreated!.isWithin(olderMessage!.dateCreated!, minutes: 30)));
   bool get showAvatar => chat.isGroup;
   bool isEditing(int part) => message.isFromMe! && widget.cvController.editing.firstWhereOrNull((e2) => e2.item1.guid == message.guid! && e2.item2.part == part) != null;
+
+  bool showAsUnsentEvent(MessagePart part) {
+    final saveUnsent = ss.settings.saveUnsentMessages.value;
+    if (!part.isUnsent) return false;
+    if (!saveUnsent) return true;
+    return part.text == null &&
+        part.subject == null &&
+        part.attachments.isEmpty &&
+        !message.hasApplePayloadData &&
+        !message.isLegacyUrlPreview &&
+        !message.isInteractive;
+  }
 
   List<MessagePart> messageParts = [];
   List<RxDouble> replyOffsets = [];
@@ -227,7 +240,7 @@ class _MessageHolderState extends CustomState<MessageHolder, void, MessageWidget
                   crossAxisAlignment: message.isFromMe! ? CrossAxisAlignment.end : CrossAxisAlignment.start,
                   children: [
                     // message column
-                    ...messageParts.mapIndexed((index, e) => Padding(
+                    ...messageParts.mapIndexed((index, e) => Obx(() => Padding(
                       padding: const EdgeInsets.symmetric(vertical: 2.0),
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
@@ -300,7 +313,7 @@ class _MessageHolderState extends CustomState<MessageHolder, void, MessageWidget
                           if (chat.isGroup
                               && !message.isFromMe!
                               && showSender
-                              && e.part == (messageParts.firstWhereOrNull((e) => !e.isUnsent)?.part))
+                              && e.part == (messageParts.firstWhereOrNull((p) => !showAsUnsentEvent(p))?.part))
                             Padding(
                               padding: showAvatar || ss.settings.alwaysShowAvatars.value
                                   ? EdgeInsets.only(left: 35.0 * ss.settings.avatarScale.value) : EdgeInsets.zero,
@@ -349,7 +362,7 @@ class _MessageHolderState extends CustomState<MessageHolder, void, MessageWidget
                                   ),
                                 ),
                               Padding(
-                                padding: (showAvatar || ss.settings.alwaysShowAvatars.value) && !(message.isGroupEvent || e.isUnsent)
+                                padding: (showAvatar || ss.settings.alwaysShowAvatars.value) && !(message.isGroupEvent || showAsUnsentEvent(e))
                                     ? EdgeInsets.only(left: 35.0 * ss.settings.avatarScale.value) : EdgeInsets.zero,
                                 child: DecoratedBox(
                                   decoration: iOS && !widget.isReplyThread && ((index == 0 && message.threadOriginatorGuid != null && olderMessage != null)
@@ -379,7 +392,7 @@ class _MessageHolderState extends CustomState<MessageHolder, void, MessageWidget
                                           mainAxisSize: MainAxisSize.min,
                                           children: [
                                             // show group event
-                                            if (message.isGroupEvent || e.isUnsent)
+                                            if (message.isGroupEvent || showAsUnsentEvent(e))
                                               ChatEvent(
                                                 part: e,
                                                 message: message,
@@ -392,7 +405,7 @@ class _MessageHolderState extends CustomState<MessageHolder, void, MessageWidget
                                                 child: MessageTimestamp(controller: controller, cvController: widget.cvController),
                                               ),
                                             // otherwise show content
-                                            if (!message.isGroupEvent && !e.isUnsent)
+                                            if (!message.isGroupEvent && !showAsUnsentEvent(e))
                                               Column(
                                                 crossAxisAlignment: message.isFromMe! ? CrossAxisAlignment.end : CrossAxisAlignment.start,
                                                 children: [
@@ -439,7 +452,7 @@ class _MessageHolderState extends CustomState<MessageHolder, void, MessageWidget
                                                           isEditing: isEditing(e.part),
                                                           child: GestureDetector(
                                                             behavior: HitTestBehavior.deferToChild,
-                                                            onHorizontalDragUpdate: !canSwipeToReply || isEditing(e.part) ? null : (details) {
+                                                            onHorizontalDragUpdate: !canSwipeToReply || isEditing(e.part) || e.isUnsent ? null : (details) {
                                                               if (ReplyScope.maybeOf(context) != null) return;
                                                               final offset = replyOffsets[index];
                                                               offset.value += details.delta.dx * 0.5;
@@ -455,7 +468,7 @@ class _MessageHolderState extends CustomState<MessageHolder, void, MessageWidget
                                                                 gaveHapticFeedback = false;
                                                               }
                                                             },
-                                                            onHorizontalDragEnd: !canSwipeToReply || isEditing(e.part) ? null : (details) {
+                                                            onHorizontalDragEnd: !canSwipeToReply || isEditing(e.part) || e.isUnsent ? null : (details) {
                                                               if (ReplyScope.maybeOf(context) != null) return;
                                                               final offset = replyOffsets[index];
                                                               if (offset.value.abs() >= SlideToReply.replyThreshold) {
@@ -463,7 +476,7 @@ class _MessageHolderState extends CustomState<MessageHolder, void, MessageWidget
                                                               }
                                                               offset.value = 0;
                                                             },
-                                                            onHorizontalDragCancel: !canSwipeToReply || isEditing(e.part) ? null : () {
+                                                            onHorizontalDragCancel: !canSwipeToReply || isEditing(e.part) || e.isUnsent ? null : () {
                                                               if (ReplyScope.maybeOf(context) != null) return;
                                                               replyOffsets[index].value = 0;
                                                             },
@@ -664,7 +677,7 @@ class _MessageHolderState extends CustomState<MessageHolder, void, MessageWidget
                                                               ),
                                                             );
 
-                                                            return message.dateScheduled != null ? DottedBorder(
+                                                            Widget result = message.dateScheduled != null ? DottedBorder(
                                                               customPath: (size) => TailClipper(
                                                                 isFromMe: message.isFromMe!,
                                                                 showTail: message.showTail(newerMessage) && e.part == controller.parts.length - 1,
@@ -677,6 +690,16 @@ class _MessageHolderState extends CustomState<MessageHolder, void, MessageWidget
                                                               dashPattern: [7, 4],
                                                               child: child,
                                                             ) : child;
+
+                                                            if (e.isUnsent) {
+                                                              result = UnsentMessageBubble(
+                                                                message: message,
+                                                                isFromMe: message.isFromMe!,
+                                                                child: result,
+                                                              );
+                                                            }
+
+                                                            return result;
                                                             })
                                                             
                                                             
@@ -736,7 +759,7 @@ class _MessageHolderState extends CustomState<MessageHolder, void, MessageWidget
                           ),
                         ],
                       ),
-                    )),
+                    ))),
                     // delivered / read receipt
                     Obx(() => DeliveredIndicator(parentController: controller, forceShow: tapped.value)),
                   ],

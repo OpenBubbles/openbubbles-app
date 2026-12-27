@@ -1278,7 +1278,7 @@ class _MessagePopupState extends OptimizedState<MessagePopup> with SingleTickerP
             onTap: createContact,
             action: DetailsMenuAction.CreateContact,
           ),
-        if (backend.canEditUnsend() && message.isFromMe! && !message.guid!.startsWith("temp") && message.dateScheduled == null)
+        if (backend.canEditUnsend() && message.isFromMe! && !message.guid!.startsWith("temp") && message.dateScheduled == null && !part.isUnsent)
           DetailsMenuActionWidget(
             onTap: unsend,
             action: DetailsMenuAction.UndoSend,
@@ -1286,6 +1286,7 @@ class _MessagePopupState extends OptimizedState<MessagePopup> with SingleTickerP
         if (backend.canEditUnsend() && 
             message.isFromMe! &&
             !message.guid!.startsWith("temp") &&
+            !part.isUnsent &&
             (part.text?.isNotEmpty ?? false))
           DetailsMenuActionWidget(
             onTap: edit,

@@ -8,6 +8,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
+import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class MessageProperties extends CustomStateful<MessageWidgetController> {
@@ -90,6 +91,45 @@ class _MessagePropertiesState extends CustomState<MessageProperties, void, Messa
         }
       ));
     }
+    final saveUnsent = ss.settings.saveUnsentMessages.value;
+    if (widget.part.isUnsent && saveUnsent) {
+      properties.add(TextSpan(
+        text: "Unsent",
+        style: TextStyle(color: context.theme.colorScheme.outline),
+        recognizer: TapGestureRecognizer()..onTap = () {
+          final sender = message.isFromMe == true
+              ? "You"
+              : (message.handle?.displayName ?? "Unknown");
+          final when = message.dateEdited != null
+              ? DateFormat("MMMM d, yyyy h:mm a").format(message.dateEdited!)
+              : "Unknown time";
+          showDialog(
+            context: Get.context!,
+            builder: (context) => AlertDialog(
+              backgroundColor: context.theme.colorScheme.properSurface,
+              title: Text(
+                'Unsent Message',
+                style: context.theme.textTheme.titleLarge,
+              ),
+              content: Text(
+                "$sender unsent this message on $when.",
+                style: Get.textTheme.bodyLarge,
+              ),
+              actions: <Widget>[
+                TextButton(
+                  onPressed: () => Get.back(),
+                  child: Text(
+                    "Ok",
+                    style: context.theme.textTheme.bodyLarge!
+                        .copyWith(color: context.theme.colorScheme.primary),
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+      ));
+    }
     if (message.verificationFailed) {
       properties.add(TextSpan(
         text: "Verification failed",
@@ -126,20 +166,22 @@ class _MessagePropertiesState extends CustomState<MessageProperties, void, Messa
 
   @override
   Widget build(BuildContext context) {
-    final props = getProperties();
-    return AnimatedSize(
-      curve: Curves.easeInOut,
-      alignment: Alignment.bottomCenter,
-      duration: const Duration(milliseconds: 250),
-      child: props.isNotEmpty ? Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 15).add(const EdgeInsets.only(top: 3)),
-        child: Text.rich(
-          TextSpan(
-            children: intersperse(const TextSpan(text: " • "), props).toList(),
+    return Obx(() {
+      final props = getProperties();
+      return AnimatedSize(
+        curve: Curves.easeInOut,
+        alignment: Alignment.bottomCenter,
+        duration: const Duration(milliseconds: 250),
+        child: props.isNotEmpty ? Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 15).add(const EdgeInsets.only(top: 3)),
+          child: Text.rich(
+            TextSpan(
+              children: intersperse(const TextSpan(text: " • "), props).toList(),
+            ),
+            style: context.theme.textTheme.labelSmall!.copyWith(color: context.theme.colorScheme.primary, fontWeight: FontWeight.bold),
           ),
-          style: context.theme.textTheme.labelSmall!.copyWith(color: context.theme.colorScheme.primary, fontWeight: FontWeight.bold),
-        ),
-      ) : const SizedBox.shrink(),
-    );
+        ) : const SizedBox.shrink(),
+      );
+    });
   }
 }

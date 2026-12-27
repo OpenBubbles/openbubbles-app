@@ -1852,7 +1852,9 @@ class RustPushService extends GetxService {
         summaryInfo = MessageSummaryInfo.empty();
         msgObj.messageSummaryInfo.add(summaryInfo);
       }
-      summaryInfo.retractedParts.add(msg.field0.editPart);
+      if (!summaryInfo.retractedParts.contains(msg.field0.editPart)) {
+        summaryInfo.retractedParts.add(msg.field0.editPart);
+      }
       return msgObj;
     } else if (myMsg.message is api.Message_Edit) {
       var msg = myMsg.message as api.Message_Edit;
