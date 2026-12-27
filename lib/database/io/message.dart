@@ -711,19 +711,6 @@ class Message {
         }
       }
     }
-    // add unsends
-    if (messageSummaryInfo.firstOrNull?.retractedParts.isNotEmpty ?? false) {
-      for (int part in messageSummaryInfo.first.retractedParts) {
-        final existing = parts.indexWhere((e) => e.part == part);
-        if (existing >= 0) {
-          parts.removeAt(existing);
-        }
-        parts.add(MessagePart(
-          part: part,
-          isUnsent: true,
-        ));
-      }
-    }
     if (parts.isEmpty) {
       if (!hasApplePayloadData && !isLegacyUrlPreview && !isGroupEvent) {
         parts.addAll(attachments.mapIndexed((index, e) => MessagePart(
@@ -742,6 +729,20 @@ class Message {
           text: text,
           part: parts.length,
         ));
+      }
+    }
+    // add unsends
+    if (messageSummaryInfo.firstOrNull?.retractedParts.isNotEmpty ?? false) {
+      for (int part in messageSummaryInfo.first.retractedParts) {
+        final existing = parts.indexWhere((e) => e.part == part);
+        if (existing >= 0) {
+          parts[existing].isUnsent = true;
+        } else {
+          parts.add(MessagePart(
+            part: part,
+            isUnsent: true,
+          ));
+        }
       }
     }
     parts.sort((a, b) => a.part.compareTo(b.part));

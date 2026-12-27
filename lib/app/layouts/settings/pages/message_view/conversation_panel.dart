@@ -708,6 +708,23 @@ class _ConversationPanelState extends OptimizedState<ConversationPanel> {
                               containerColor: Colors.redAccent,
                             ),
                           ),
+                          const SettingsDivider(),
+                          SettingsSwitch(
+                            title: "Save Unsent Messages",
+                            initialVal: ss.settings.saveUnsentMessages.value,
+                            onChanged: (bool val) {
+                              ss.settings.saveUnsentMessages.value = val;
+                              saveSettings();
+                            },
+                            subtitle: "Keep unsent messages tap-to-reveal instead of hiding their contents",
+                            backgroundColor: tileColor,
+                            isThreeLine: true,
+                            leading: const SettingsLeadingIcon(
+                              iosIcon: CupertinoIcons.arrow_uturn_left_circle,
+                              materialIcon: Icons.restore,
+                              containerColor: Colors.blueGrey,
+                            ),
+                          ),
                         ],
                       ),
                     ),

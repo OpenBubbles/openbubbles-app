@@ -52,46 +52,53 @@ class _ReplyBubbleState extends CustomState<ReplyBubble, void, MessageWidgetCont
 
   @override
   Widget build(BuildContext context) {
+    final hasPart = controller.parts.length > widget.part;
+    final isUnsentPart = hasPart && part.isUnsent;
     if (!iOS) {
-      String text = MessageHelper.getNotificationText(message);
-      if (ss.settings.redactedMode.value && ss.settings.hideMessageContent.value) {
-        text = faker.lorem.words(text.split(" ").length).join(" ");
-      }
-      return MouseRegion(
-        cursor: SystemMouseCursors.click,
-        child: ConstrainedBox(
-          constraints: BoxConstraints(
-            maxWidth: ns.width(context) * MessageWidgetController.maxBubbleSizeFactor - 30,
-            minHeight: 30,
-          ),
-          child: GestureDetector(
-            onTap: () {
-              showReplyThread(context, message, part, ms(controller.cvController?.chat.guid ?? cm.activeChat!.chat.guid), widget.cvController);
-            },
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 15),
-              child: Text.rich(
-                TextSpan(children: [
-                  TextSpan(
-                    text: message.handle?.displayName ?? 'You',
-                    style: context.textTheme.bodyMedium!.copyWith(fontWeight: FontWeight.w400, color: context.theme.colorScheme.outline),
-                  ),
-                  const TextSpan(text: "\n"),
-                  TextSpan(
-                    text: text,
-                    style: context.textTheme.bodyMedium!.apply(fontSizeFactor: 1.15),
-                  ),
-                ]),
-                style: context.textTheme.labelLarge!.copyWith(color: context.theme.colorScheme.onBackground),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
+        String text = isUnsentPart ? "Unsent message" : MessageHelper.getNotificationText(message);
+        if (!isUnsentPart && ss.settings.redactedMode.value && ss.settings.hideMessageContent.value) {
+          text = faker.lorem.words(text.split(" ").length).join(" ");
+        }
+        return MouseRegion(
+          cursor: SystemMouseCursors.click,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxWidth: ns.width(context) * MessageWidgetController.maxBubbleSizeFactor - 30,
+              minHeight: 30,
+            ),
+            child: GestureDetector(
+              onTap: () {
+                showReplyThread(context, message, part, ms(controller.cvController?.chat.guid ?? cm.activeChat!.chat.guid), widget.cvController);
+              },
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 15),
+                child: Text.rich(
+                  TextSpan(children: [
+                    TextSpan(
+                      text: message.handle?.displayName ?? 'You',
+                      style: context.textTheme.bodyMedium!.copyWith(fontWeight: FontWeight.w400, color: context.theme.colorScheme.outline),
+                    ),
+                    const TextSpan(text: "\n"),
+                    TextSpan(
+                      text: text,
+                      style: isUnsentPart
+                          ? context.textTheme.bodyMedium!.copyWith(
+                              fontStyle: FontStyle.italic,
+                              color: context.theme.colorScheme.outline,
+                            )
+                          : context.textTheme.bodyMedium!.apply(fontSizeFactor: 1.15),
+                    ),
+                  ]),
+                  style: context.textTheme.labelLarge!.copyWith(color: context.theme.colorScheme.onBackground),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
             ),
           ),
-        ),
-      );
-    }
-    return Padding(
+        );
+      }
+      return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 10.0, vertical: 5.0),
       child: SizeTransition(
         sizeFactor: const AlwaysStoppedAnimation<double>(0.8),
@@ -127,7 +134,7 @@ class _ReplyBubbleState extends CustomState<ReplyBubble, void, MessageWidgetCont
                           connectUpper: false,
                           connectLower: false,
                         ),
-                        child: controller.parts.length <= widget.part ? Container(
+                        child: !hasPart ? Container(
                           constraints: BoxConstraints(
                             maxWidth: ns.width(context) * MessageWidgetController.maxBubbleSizeFactor - 30,
                             minHeight: 30,
@@ -144,6 +151,31 @@ class _ReplyBubbleState extends CustomState<ReplyBubble, void, MessageWidgetCont
                                 "Failed to parse thread parts!",
                                 style: (context.theme.extensions[BubbleText] as BubbleText).bubbleText.apply(
                                   color: context.theme.colorScheme.onErrorContainer,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ) : isUnsentPart ? Opacity(
+                          opacity: 0.65,
+                          child: Container(
+                            constraints: BoxConstraints(
+                              maxWidth: ns.width(context) * MessageWidgetController.maxBubbleSizeFactor - 30,
+                              minHeight: 30,
+                            ),
+                            child: CustomPaint(
+                              painter: TailPainter(
+                                isFromMe: message.isFromMe!,
+                                showTail: true,
+                                color: context.theme.colorScheme.properSurface,
+                              ),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 15).add(EdgeInsets.only(left: message.isFromMe! ? 0 : 10, right: message.isFromMe! ? 10 : 0)),
+                                child: Text(
+                                  "Unsent message",
+                                  style: (context.theme.extensions[BubbleText] as BubbleText).bubbleText.copyWith(
+                                    fontStyle: FontStyle.italic,
+                                    color: context.theme.colorScheme.outline,
+                                  ),
                                 ),
                               ),
                             ),
